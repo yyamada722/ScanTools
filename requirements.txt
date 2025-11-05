@@ -1,0 +1,36 @@
+# 3D Scanning Tools - Python Dependencies
+
+# Core dependencies
+numpy>=1.21.0
+scipy>=1.7.0
+
+# 3D Processing
+open3d>=0.15.0
+trimesh>=3.15.0
+
+# Image Processing
+opencv-python>=4.5.0
+Pillow>=9.0.0
+scikit-image>=0.19.0
+
+# Photogrammetry (optional, external tools)
+# COLMAP - install separately: https://colmap.github.io/
+
+# Visualization
+matplotlib>=3.5.0
+
+# File I/O
+plyfile>=0.7.4
+PyYAML>=6.0
+
+# Optional: Point Cloud Library
+# python-pcl - install separately if needed
+
+# Optional: GPU acceleration
+# cupy>=10.0.0 - for CUDA support
+
+# Development dependencies
+pytest>=7.0.0
+black>=22.0.0
+flake8>=4.0.0
+mypy>=0.950
