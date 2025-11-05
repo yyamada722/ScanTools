@@ -1,0 +1,35 @@
+{
+  "reference_objects": [
+    {
+      "name": "standard_scale_bar_100mm",
+      "actual_size_mm": 100.0,
+      "description": "標準スケールバー 100mm（ISO認証）",
+      "certification": "ISO-CAL-2024-001"
+    },
+    {
+      "name": "standard_scale_bar_50mm",
+      "actual_size_mm": 50.0,
+      "description": "標準スケールバー 50mm（ISO認証）",
+      "certification": "ISO-CAL-2024-002"
+    },
+    {
+      "name": "calibration_cube_100mm",
+      "actual_size_mm": 100.0,
+      "description": "校正用キューブ 100mm×100mm×100mm",
+      "certification": "ISO-CAL-2024-003"
+    },
+    {
+      "name": "museum_scale_bar_200mm",
+      "actual_size_mm": 200.0,
+      "description": "博物館用大型スケールバー 200mm",
+      "certification": "MUSEUM-CAL-2024-100"
+    },
+    {
+      "name": "precision_gauge_25mm",
+      "actual_size_mm": 25.4,
+      "description": "精密ゲージ 1インチ (25.4mm)",
+      "certification": "NIST-TRACE-2024-500"
+    }
+  ],
+  "created": "2025-11-05T00:00:00"
+}

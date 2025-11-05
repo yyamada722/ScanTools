@@ -1,0 +1,44 @@
+{
+  "description": "サンプル測定データ - 仏像スキャンプロジェクト",
+  "scan_session": {
+    "date": "2025-11-05",
+    "project_name": "木造観音菩薩立像デジタル化",
+    "scanner": "構造化光スキャナー Model X-3000",
+    "operator": "山田太郎"
+  },
+  "measurements": [
+    {
+      "reference_object": "standard_scale_bar_100mm",
+      "measurement_1": {
+        "point_1": {"x": 150.5, "y": 200.3, "z": 50.0},
+        "point_2": {"x": 250.3, "y": 200.5, "z": 50.2},
+        "measured_distance_mm": 99.85,
+        "notes": "スキャナー正面、水平配置"
+      }
+    },
+    {
+      "reference_object": "standard_scale_bar_100mm",
+      "measurement_2": {
+        "point_1": {"x": 150.0, "y": 100.0, "z": 50.0},
+        "point_2": {"x": 150.2, "y": 200.1, "z": 50.1},
+        "measured_distance_mm": 100.12,
+        "notes": "スキャナー左側、垂直配置"
+      }
+    },
+    {
+      "reference_object": "calibration_cube_100mm",
+      "measurement_3": {
+        "point_1": {"x": 0.0, "y": 0.0, "z": 0.0},
+        "point_2": {"x": 100.05, "y": 0.1, "z": 0.0},
+        "measured_distance_mm": 100.05,
+        "notes": "キューブX軸方向"
+      }
+    }
+  ],
+  "expected_results": {
+    "scale_factor_range": "0.9985 - 1.0012",
+    "average_scale_factor": "~1.0002",
+    "max_error_percentage": "~0.15%",
+    "quality_check": "高精度基準（±0.5%）を満たす想定"
+  }
+}
