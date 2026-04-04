@@ -9,11 +9,40 @@
 import json
 import argparse
 import sys
+import csv
 from pathlib import Path
 from typing import Dict, List, Tuple, Optional
 from dataclasses import dataclass, asdict
 from datetime import datetime
+from enum import Enum
 import math
+
+
+class Unit(Enum):
+    """測定単位"""
+    MM = "mm"
+    CM = "cm"
+    INCH = "inch"
+
+    @staticmethod
+    def to_mm(value: float, unit: 'Unit') -> float:
+        """任意の単位をミリメートルに変換"""
+        conversions = {
+            Unit.MM: 1.0,
+            Unit.CM: 10.0,
+            Unit.INCH: 25.4
+        }
+        return value * conversions[unit]
+
+    @staticmethod
+    def from_mm(value: float, unit: 'Unit') -> float:
+        """ミリメートルから任意の単位に変換"""
+        conversions = {
+            Unit.MM: 1.0,
+            Unit.CM: 0.1,
+            Unit.INCH: 1/25.4
+        }
+        return value * conversions[unit]
 
 
 @dataclass
@@ -186,18 +215,49 @@ class ScaleAlignmentTool:
 
         Returns:
             測定データ
+
+        Raises:
+            ValueError: 基準オブジェクトが見つからない、または測定データが不正
         """
+        # バリデーション
+        if not reference_name:
+            raise ValueError("基準オブジェクト名が指定されていません")
+
         if reference_name not in self.reference_objects:
-            raise ValueError(f"基準オブジェクト '{reference_name}' が見つかりません")
+            available = ", ".join(self.reference_objects.keys())
+            raise ValueError(
+                f"基準オブジェクト '{reference_name}' が見つかりません。\n"
+                f"利用可能: {available}"
+            )
+
+        if not point_pairs:
+            raise ValueError("測定点のペアが指定されていません")
+
+        if not operator:
+            raise ValueError("測定者名が指定されていません")
 
         ref_obj = self.reference_objects[reference_name]
 
+        if ref_obj.actual_size_mm <= 0:
+            raise ValueError(
+                f"基準オブジェクト '{reference_name}' の実際のサイズが不正です: "
+                f"{ref_obj.actual_size_mm}mm"
+            )
+
         # 複数の測定点ペアから平均距離を計算
         distances = [self.calculate_distance(p1, p2) for p1, p2 in point_pairs]
+
+        # 異常値チェック
+        if any(d <= 0 for d in distances):
+            raise ValueError("測定距離が0以下の値を含んでいます。測定点を確認してください")
+
         measured_size = sum(distances) / len(distances)
 
-        # スケール係数を計算
-        scale_factor = ref_obj.actual_size_mm / measured_size if measured_size > 0 else 1.0
+        # スケール係数を計算（ゼロ除算対策）
+        if measured_size <= 0:
+            raise ValueError(f"測定サイズが不正です: {measured_size}mm")
+
+        scale_factor = ref_obj.actual_size_mm / measured_size
 
         measurement = ScaleMeasurement(
             reference_object=reference_name,
@@ -335,6 +395,125 @@ class ScaleAlignmentTool:
 
         print(f"\n✓ レポート出力完了: {output_path}")
 
+    def import_measurements_from_csv(
+        self,
+        csv_path: Path,
+        operator: str = "CSV Import",
+        unit: Unit = Unit.MM
+    ) -> int:
+        """
+        CSVファイルから測定データを一括インポート
+
+        CSVフォーマット:
+        reference_object,x1,y1,z1,x2,y2,z2,notes
+
+        Args:
+            csv_path: CSVファイルのパス
+            operator: 測定者名（デフォルト値）
+            unit: 座標の単位
+
+        Returns:
+            インポートした測定数
+
+        Raises:
+            FileNotFoundError: ファイルが見つからない
+            ValueError: CSVフォーマットが不正
+        """
+        if not csv_path.exists():
+            raise FileNotFoundError(f"CSVファイルが見つかりません: {csv_path}")
+
+        imported_count = 0
+        errors = []
+
+        with open(csv_path, 'r', encoding='utf-8') as f:
+            reader = csv.DictReader(f)
+
+            required_fields = ['reference_object', 'x1', 'y1', 'z1', 'x2', 'y2', 'z2']
+
+            for row_num, row in enumerate(reader, start=2):  # start=2 (ヘッダー行の次)
+                try:
+                    # 必須フィールドチェック
+                    missing_fields = [f for f in required_fields if f not in row or not row[f]]
+                    if missing_fields:
+                        raise ValueError(f"必須フィールドが不足: {', '.join(missing_fields)}")
+
+                    # 座標を読み込み（単位変換）
+                    x1 = Unit.to_mm(float(row['x1']), unit)
+                    y1 = Unit.to_mm(float(row['y1']), unit)
+                    z1 = Unit.to_mm(float(row['z1']), unit)
+                    x2 = Unit.to_mm(float(row['x2']), unit)
+                    y2 = Unit.to_mm(float(row['y2']), unit)
+                    z2 = Unit.to_mm(float(row['z2']), unit)
+
+                    p1 = MeasurementPoint(x1, y1, z1, label=f"row{row_num}_p1")
+                    p2 = MeasurementPoint(x2, y2, z2, label=f"row{row_num}_p2")
+
+                    notes = row.get('notes', '')
+
+                    # 測定を追加
+                    self.add_measurement(
+                        reference_name=row['reference_object'],
+                        point_pairs=[(p1, p2)],
+                        operator=operator,
+                        notes=notes
+                    )
+
+                    imported_count += 1
+
+                except Exception as e:
+                    errors.append(f"行{row_num}: {e}")
+
+        if errors:
+            print(f"\n⚠ インポート中にエラーが発生しました:", file=sys.stderr)
+            for error in errors[:10]:  # 最初の10個まで表示
+                print(f"  {error}", file=sys.stderr)
+            if len(errors) > 10:
+                print(f"  ... 他 {len(errors) - 10} 件のエラー", file=sys.stderr)
+
+        print(f"✓ CSV インポート完了: {imported_count}件の測定を追加")
+        return imported_count
+
+    def export_measurements_to_csv(
+        self,
+        csv_path: Path,
+        unit: Unit = Unit.MM
+    ):
+        """
+        測定データをCSVファイルにエクスポート
+
+        Args:
+            csv_path: 出力CSVファイルのパス
+            unit: 出力する座標の単位
+        """
+        with open(csv_path, 'w', encoding='utf-8', newline='') as f:
+            fieldnames = [
+                'reference_object', 'x1', 'y1', 'z1', 'x2', 'y2', 'z2',
+                'measured_size_mm', 'actual_size_mm', 'scale_factor',
+                'timestamp', 'operator', 'notes'
+            ]
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+
+            for m in self.measurements:
+                for p1, p2 in m.measurement_points:
+                    writer.writerow({
+                        'reference_object': m.reference_object,
+                        'x1': Unit.from_mm(p1.x, unit),
+                        'y1': Unit.from_mm(p1.y, unit),
+                        'z1': Unit.from_mm(p1.z, unit),
+                        'x2': Unit.from_mm(p2.x, unit),
+                        'y2': Unit.from_mm(p2.y, unit),
+                        'z2': Unit.from_mm(p2.z, unit),
+                        'measured_size_mm': m.measured_size_mm,
+                        'actual_size_mm': m.actual_size_mm,
+                        'scale_factor': m.scale_factor,
+                        'timestamp': m.timestamp,
+                        'operator': m.operator,
+                        'notes': m.notes
+                    })
+
+        print(f"✓ CSV エクスポート完了: {csv_path}")
+
     def print_summary(self, result: AlignmentResult):
         """結果のサマリーを表示"""
         print("\n" + "="*60)
@@ -396,6 +575,32 @@ def main():
         help='レポート出力先'
     )
 
+    parser.add_argument(
+        '--import-csv',
+        type=Path,
+        help='CSVファイルから測定データをインポート'
+    )
+
+    parser.add_argument(
+        '--export-csv',
+        type=Path,
+        help='測定データをCSVファイルにエクスポート'
+    )
+
+    parser.add_argument(
+        '--unit',
+        choices=['mm', 'cm', 'inch'],
+        default='mm',
+        help='CSVインポート/エクスポート時の単位 (default: mm)'
+    )
+
+    parser.add_argument(
+        '--operator',
+        type=str,
+        default='Unknown',
+        help='測定者名（CSVインポート時のデフォルト値）'
+    )
+
     args = parser.parse_args()
 
     # 設定ファイル初期化
@@ -406,6 +611,22 @@ def main():
 
     # ツール初期化
     tool = ScaleAlignmentTool(args.config)
+
+    # 単位の変換
+    unit_map = {
+        'mm': Unit.MM,
+        'cm': Unit.CM,
+        'inch': Unit.INCH
+    }
+    unit = unit_map[args.unit]
+
+    # CSVインポート
+    if args.import_csv:
+        try:
+            tool.import_measurements_from_csv(args.import_csv, args.operator, unit)
+        except Exception as e:
+            print(f"✗ CSVインポートエラー: {e}", file=sys.stderr)
+            return
 
     # 対話モード
     if args.interactive:
@@ -418,6 +639,13 @@ def main():
 
         if args.output:
             tool.export_report(args.output, result)
+
+        # CSVエクスポート
+        if args.export_csv:
+            tool.export_measurements_to_csv(args.export_csv, unit)
+    elif not args.import_csv and not args.interactive:
+        print("測定データがありません。--interactive または --import-csv を使用してください。")
+        return
 
 
 def run_interactive_mode(tool: ScaleAlignmentTool, precision: str):

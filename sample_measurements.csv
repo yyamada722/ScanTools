@@ -1,0 +1,6 @@
+reference_object,x1,y1,z1,x2,y2,z2,notes
+standard_scale_bar_100mm,150.5,200.3,50.0,250.3,200.5,50.2,スキャナー正面・水平配置
+standard_scale_bar_100mm,150.0,100.0,50.0,150.2,200.1,50.1,スキャナー左側・垂直配置
+calibration_cube_100mm,0.0,0.0,0.0,100.05,0.1,0.0,キューブX軸方向
+calibration_cube_100mm,0.0,0.0,0.0,0.1,99.95,0.0,キューブY軸方向
+standard_scale_bar_50mm,75.0,75.0,25.0,125.1,75.05,25.1,小型スケールバー確認

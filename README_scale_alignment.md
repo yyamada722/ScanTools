@@ -39,6 +39,24 @@
 - 品質チェック結果
 - 推奨対応事項
 
+### 5. CSVバッチ処理 🆕
+- CSVファイルから測定データを一括インポート
+- 測定データのCSVエクスポート
+- 大量の測定を効率的に処理
+- 他のツールとの連携が容易
+
+### 6. 単位変換対応 🆕
+- mm（ミリメートル）
+- cm（センチメートル）
+- inch（インチ）
+- CSVインポート/エクスポート時に自動変換
+
+### 7. 強化されたエラー処理 🆕
+- 詳細なバリデーションチェック
+- 分かりやすいエラーメッセージ
+- データ整合性の自動検証
+- 異常値の早期検出
+
 ## インストール
 
 ### 必要要件
@@ -91,7 +109,11 @@ python scale_alignment_tool.py --interactive --precision medium --output report.
 | `--init-config <path>` | - | デフォルト設定ファイルを作成 |
 | `--interactive` | `-i` | 対話モードで実行 |
 | `--precision <level>` | - | 精度レベル (high/medium/low) |
-| `--output <path>` | `-o` | レポート出力先 |
+| `--output <path>` | `-o` | JSONレポート出力先 |
+| `--import-csv <path>` | - | 🆕 CSVファイルから測定データをインポート |
+| `--export-csv <path>` | - | 🆕 測定データをCSVファイルにエクスポート |
+| `--unit <unit>` | - | 🆕 CSV使用時の単位 (mm/cm/inch、デフォルト: mm) |
+| `--operator <name>` | - | 🆕 測定者名（CSVインポート時） |
 
 ## 使用例
 
@@ -196,6 +218,90 @@ python scale_alignment_tool.py \
 使用：
 ```bash
 python scale_alignment_tool.py --config custom_config.json --interactive
+```
+
+### 例4: CSVファイルから一括インポート 🆕
+
+#### CSVファイルの準備（`measurements.csv`）:
+```csv
+reference_object,x1,y1,z1,x2,y2,z2,notes
+standard_scale_bar_100mm,150.5,200.3,50.0,250.3,200.5,50.2,スキャナー正面
+standard_scale_bar_100mm,150.0,100.0,50.0,150.2,200.1,50.1,スキャナー左側
+calibration_cube_100mm,0.0,0.0,0.0,100.05,0.1,0.0,キューブX軸
+```
+
+#### 実行:
+```bash
+python scale_alignment_tool.py \
+  --import-csv measurements.csv \
+  --operator "山田太郎" \
+  --precision high \
+  --output report.json
+```
+
+出力:
+```
+✓ CSV インポート完了: 3件の測定を追加
+============================================================
+スケール調整分析結果
+============================================================
+補正係数: 1.000166
+誤差率: ±0.183%
+品質チェック: 合格 ✓
+...
+✓ レポート出力完了: report.json
+```
+
+### 例5: 単位変換（インチ単位のCSV） 🆕
+
+```bash
+# インチ単位のCSVをインポート（自動的にmmに変換）
+python scale_alignment_tool.py \
+  --import-csv measurements_inch.csv \
+  --unit inch \
+  --operator "John Smith" \
+  --precision medium \
+  --output report.json
+```
+
+### 例6: 測定データのCSVエクスポート 🆕
+
+```bash
+# 対話モードで測定後、CSVにエクスポート
+python scale_alignment_tool.py \
+  --interactive \
+  --precision high \
+  --output report.json \
+  --export-csv exported_measurements.csv \
+  --unit cm
+```
+
+出力:
+```
+✓ CSV エクスポート完了: exported_measurements.csv
+```
+
+生成される`exported_measurements.csv`:
+```csv
+reference_object,x1,y1,z1,x2,y2,z2,measured_size_mm,actual_size_mm,scale_factor,timestamp,operator,notes
+standard_scale_bar_100mm,15.05,20.03,5.0,25.03,20.05,5.02,99.8,100.0,1.002,2025-11-05T10:30:00,山田太郎,測定1
+```
+
+### 例7: 3Dスキャンソフトウェアとの連携 🆕
+
+CloudCompareから座標を取得してCSV化し、スケール調整：
+
+```bash
+# 1. CloudCompareで測定点を取得
+# 2. CSVファイルに記録
+# 3. スケール調整ツールで分析
+python scale_alignment_tool.py \
+  --import-csv cloudcompare_measurements.csv \
+  --operator "文化財担当者" \
+  --precision high \
+  --output cloudcompare_report.json
+
+# 詳細は INTEGRATION_GUIDE.md を参照
 ```
 
 ## レポート形式
@@ -341,6 +447,11 @@ python scale_alignment_tool.py --config custom_config.json --interactive
 - `3d-scan-guidelines.md` - 3Dスキャン実施ガイドライン
 - `config.example.json` - 設定ファイル例
 - `example_measurement.json` - 測定データ例
+- **`INTEGRATION_GUIDE.md`** 🆕 - **3Dスキャンソフトウェア連携ガイド**
+  - CloudCompare、MeshLab、Geomagic、Metashape、RealityCaptureとの連携方法
+  - 座標データの抽出・変換スクリプト
+  - 単位変換の注意事項
+- **`sample_measurements.csv`** 🆕 - CSVフォーマットのサンプルファイル
 
 ## ライセンス
 
